@@ -1,33 +1,950 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  ╔══════════════════════════════════════════════════════════════════════╗
+  ║  MONOBLOCK: template HTML de arquivo único                            ║
+  ║  HTML + CSS + JS em UM arquivo, organizado em BLOCOS reaproveitáveis. ║
+  ║                                                                      ║
+  ║  Como ler este arquivo:                                              ║
+  ║   1. <head>   → metadados, SEO e prevenção de "piscar" do tema        ║
+  ║   2. <style>  → CSS em camadas (@layer): tokens → reset → base →     ║
+  ║                 layout → componentes → utilitários                   ║
+  ║   3. <body>   → BLOCOS marcados com  BLOCO: nome  (copie e cole)      ║
+  ║   4. <script> → comportamentos, ligados por atributos data-js        ║
+  ║                                                                      ║
+  ║  Cada trecho tem um "POR QUÊ" explicando a decisão.                   ║
+  ║  O README.md explica tudo passo a passo, com referências.            ║
+  ║  Licença MIT: use, copie e adapte à vontade.                          ║
+  ╚══════════════════════════════════════════════════════════════════════╝
+-->
+<!-- POR QUÊ lang="pt-BR": leitores de tela escolhem a pronúncia certa, o
+     navegador oferece tradução correta e o Google entende o idioma.
+     Ref: https://www.w3schools.com/tags/att_global_lang.asp -->
+<html lang="pt-BR">
 
-  <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HotMonkey</title>
-    <script type="text/javascript" src="./index.js" defer=""></script>
-    <link rel="stylesheet" href="./index.css">
-  </head>
+<head>
+  <!-- ════════════════════════ 1. HEAD: METADADOS ════════════════════════ -->
 
-  <body>
-    <header class="header-top">
-      <div class="bloco-logo">
-        <img src="https://i.imgur.com/4vRPlTo.png" class="logoImg">
-        <h1 class="logoTitle"> Hot Monkey </h1>
-      </div>
-    </header>
-    <div class="div-corpo">
-      <div class="div-content">
-        <img id="monkey-content" src="https://i.imgur.com/cz1JRYO.jpg">
-        <img id="monkey-content" src="https://i.imgur.com/4M4RG0a.jpg">
-        <img id="monkey-content" src="https://i.imgur.com/p1RL3KS.jpg">
-        <img id="monkey-content" src="https://i.imgur.com/L784PUJ.jpg">
+  <!-- POR QUÊ: precisa ser a 1ª coisa do <head>, senão acentos (ç, ã, é)
+       podem aparecer quebrados. -->
+  <meta charset="UTF-8">
+
+  <!-- POR QUÊ: sem isso, o celular "finge" ser um desktop de 980px e encolhe
+       a página. Esta linha é a base do design responsivo.
+       Ref: https://www.w3schools.com/css/css_rwd_viewport.asp -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- POR QUÊ: o <title> aparece na aba, nos favoritos e no Google.
+       Padrão: "Página | Marca" (o mais importante primeiro). -->
+  <title>MonoBlock | Template HTML de arquivo único</title>
+
+  <!-- SEO: a descrição aparece abaixo do título no Google (~155 caracteres). -->
+  <meta name="description" content="Template HTML, CSS e JS em um único arquivo, acessível, responsivo e comentado para quem está aprendendo desenvolvimento web.">
+
+  <!-- Open Graph: controla o "cartão" quando o link é compartilhado
+       (WhatsApp, LinkedIn, Slack...). Ref: https://ogp.me/ -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MonoBlock | Template HTML de arquivo único">
+  <meta property="og:description" content="Template acessível, responsivo e comentado para aprender e reaproveitar.">
+  <!-- <meta property="og:image" content="https://seusite.com/capa-1200x630.png"> -->
+
+  <!-- POR QUÊ color-scheme: avisa o navegador que temos tema claro E escuro,
+       então barras de rolagem e campos nativos acompanham o tema. -->
+  <meta name="color-scheme" content="light dark">
+  <!-- Cor da barra do navegador no celular, por tema. -->
+  <meta name="theme-color" content="#4338ca" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+
+  <!-- POR QUÊ favicon em SVG embutido: mantém o "arquivo único" sem pedir
+       nenhum arquivo extra ao servidor. Troque pelo seu logo. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234338ca'/%3E%3Cpath d='M9 22V10l7 7 7-7v12' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- POR QUÊ este script fica no <head> (e não no fim do <body>)?
+       Ele roda ANTES da página aparecer, para:
+       1) marcar que há JavaScript (classe "js"), o que permite esconder o
+          menu mobile só quando sabemos que o botão vai funcionar;
+       2) aplicar o tema salvo, evitando o "flash" de tema claro antes do
+          escuro (FOUC: Flash Of Unstyled Content).
+       É pequeno de propósito: script no <head> atrasa a renderização. -->
+  <script>
+    document.documentElement.classList.add('js');
+    try {
+      var temaSalvo = localStorage.getItem('tema');
+      if (temaSalvo) document.documentElement.dataset.theme = temaSalvo;
+    } catch (e) { /* localStorage bloqueado (modo privado): segue o sistema */ }
+  </script>
+
+  <style>
+    /* ════════════════════════ 2. CSS ════════════════════════
+       POR QUÊ @layer (camadas de cascata)?
+       A ordem abaixo define quem "ganha" em caso de conflito, independente
+       da especificidade do seletor. Utilitários ganham de componentes, que
+       ganham do layout, que ganha da base... Isso acaba com a "guerra de
+       !important". Ref: https://developer.mozilla.org/pt-BR/docs/Web/CSS/@layer
+    */
+    @layer tokens, reset, base, layout, components, utilities;
+
+    /* ───────────── 2.1 TOKENS (variáveis de design) ─────────────
+       POR QUÊ: cores, espaçamentos e fontes ficam em UM lugar. Para mudar a
+       identidade visual do site inteiro você mexe só aqui.
+       Ref: https://www.w3schools.com/css/css3_variables.asp
+       Regra: componentes usam tokens, nunca valores "soltos" (#hex, 17px). */
+    @layer tokens {
+      :root {
+        /* Cores (tema claro). Todas as combinações texto/fundo passam no
+           contraste WCAG AA (mínimo 4.5:1). Teste as suas em:
+           https://webaim.org/resources/contrastchecker/ */
+        --cor-fundo: #ffffff;
+        --cor-superficie: #f5f6fb;    /* cartões, áreas destacadas */
+        --cor-texto: #1a1d2e;         /* ~16:1 sobre o fundo */
+        --cor-texto-suave: #4a5068;   /* ~8:1, para textos secundários */
+        --cor-borda: #dcdfea;
+        --cor-primaria: #4338ca;      /* ~8:1 com texto branco */
+        --cor-primaria-hover: #3730a3;
+        --cor-sobre-primaria: #ffffff;
+        --cor-destaque: #f5f3ff;      /* fundo suave ligado à primária */
+        --cor-sucesso: #166534;
+        --cor-erro: #b91c1c;
+        --cor-foco: #2563eb;
+
+        /* Tipografia. Pilha de fontes do sistema: zero download, visual
+           nativo em cada aparelho e carregamento instantâneo. */
+        --fonte-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --fonte-mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+
+        /* Escala tipográfica FLUIDA com clamp(mínimo, ideal, máximo):
+           a fonte cresce suavemente entre o celular e o desktop, sem
+           dezenas de media queries. Gerada com https://utopia.fyi/
+           Ref: https://www.w3schools.com/cssref/func_clamp.php */
+        --texto-sm: clamp(0.875rem, 0.85rem + 0.1vw, 0.94rem);
+        --texto-base: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+        --texto-lg: clamp(1.15rem, 1.07rem + 0.4vw, 1.4rem);
+        --texto-xl: clamp(1.4rem, 1.2rem + 1vw, 2rem);
+        --texto-2xl: clamp(1.8rem, 1.4rem + 2vw, 2.9rem);
+        --texto-3xl: clamp(2.2rem, 1.6rem + 3vw, 3.8rem);
+
+        /* Espaçamento em grade de 8px (0.5rem). Múltiplos fixos criam
+           ritmo visual consistente: o olho percebe a "ordem". */
+        --esp-1: 0.25rem;  /*  4px */
+        --esp-2: 0.5rem;   /*  8px */
+        --esp-3: 0.75rem;  /* 12px */
+        --esp-4: 1rem;     /* 16px */
+        --esp-5: 1.5rem;   /* 24px */
+        --esp-6: 2rem;     /* 32px */
+        --esp-7: 3rem;     /* 48px */
+        --esp-8: 4rem;     /* 64px */
+        --esp-secao: clamp(3rem, 2rem + 5vw, 6rem); /* respiro entre blocos */
+
+        /* Forma e profundidade */
+        --raio: 0.75rem;
+        --raio-pill: 999px;
+        --sombra: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
+        --sombra-alta: 0 12px 32px rgb(16 24 40 / 0.14);
+
+        /* Medidas. 65ch ≈ 65 caracteres por linha: a faixa de leitura mais
+           confortável (45 a 75 caracteres), segundo estudos de tipografia. */
+        --largura-max: 72rem;
+        --largura-texto: 65ch;
+        --altura-header: 4rem;
+
+        /* Movimento: curto e suave. Animação deve informar, não distrair. */
+        --duracao: 200ms;
+        --curva: cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      /* Tema escuro AUTOMÁTICO: segue o sistema, a menos que o usuário tenha
+         escolhido "claro" no botão (data-theme="light"). */
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --cor-fundo: #0b1020;
+          --cor-superficie: #141a2e;
+          --cor-texto: #e8eaf3;
+          --cor-texto-suave: #a9b0c7;
+          --cor-borda: #2a3250;
+          --cor-primaria: #a5b4fc;
+          --cor-primaria-hover: #c7d2fe;
+          --cor-sobre-primaria: #10163a;
+          --cor-destaque: #1b2244;
+          --cor-sucesso: #86efac;
+          --cor-erro: #fca5a5;
+          --cor-foco: #93c5fd;
+          --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+          --sombra-alta: 0 12px 32px rgb(0 0 0 / 0.5);
+        }
+      }
+      /* Tema escuro ESCOLHIDO pelo usuário no botão (mesmos valores). */
+      :root[data-theme="dark"] {
+        --cor-fundo: #0b1020;
+        --cor-superficie: #141a2e;
+        --cor-texto: #e8eaf3;
+        --cor-texto-suave: #a9b0c7;
+        --cor-borda: #2a3250;
+        --cor-primaria: #a5b4fc;
+        --cor-primaria-hover: #c7d2fe;
+        --cor-sobre-primaria: #10163a;
+        --cor-destaque: #1b2244;
+        --cor-sucesso: #86efac;
+        --cor-erro: #fca5a5;
+        --cor-foco: #93c5fd;
+        --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+        --sombra-alta: 0 12px 32px rgb(0 0 0 / 0.5);
+      }
+    }
+
+    /* ───────────── 2.2 RESET moderno ─────────────
+       POR QUÊ: cada navegador tem estilos padrão diferentes. O reset zera as
+       diferenças que atrapalham, sem apagar o que é útil (ex.: foco). */
+    @layer reset {
+      *, *::before, *::after { box-sizing: border-box; } /* largura inclui padding e borda */
+      * { margin: 0; }
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { min-height: 100vh; min-height: 100dvh; }
+      img, svg, video, picture { display: block; max-width: 100%; height: auto; }
+      input, button, textarea, select { font: inherit; color: inherit; }
+      p, h1, h2, h3, h4 { overflow-wrap: break-word; }
+      /* Respeita quem pediu "menos movimento" ao sistema (labirintite,
+         enjoo, distração). Ref: https://web.dev/articles/prefers-reduced-motion */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    }
+
+    /* ───────────── 2.3 BASE (elementos HTML puros) ───────────── */
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+        /* Âncoras (#secao) não ficam escondidas atrás do header fixo. */
+        scroll-padding-top: calc(var(--altura-header) + var(--esp-4));
+      }
+      body {
+        font-family: var(--fonte-base);
+        font-size: var(--texto-base);
+        line-height: 1.6; /* 1.5 a 1.7 é o ideal para leitura (WCAG 1.4.12) */
+        color: var(--cor-texto);
+        background: var(--cor-fundo);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+      h1 { font-size: var(--texto-3xl); font-weight: 800; }
+      h2 { font-size: var(--texto-2xl); font-weight: 750; }
+      h3 { font-size: var(--texto-lg); font-weight: 700; }
+      p { text-wrap: pretty; }
+      a { color: var(--cor-primaria); text-underline-offset: 0.2em; }
+      a:hover { color: var(--cor-primaria-hover); }
+      code { font-family: var(--fonte-mono); font-size: 0.9em; background: var(--cor-superficie); padding: 0.1em 0.35em; border-radius: 0.3em; }
+      /* POR QUÊ :focus-visible: mostra o contorno de foco para quem navega
+         pelo TECLADO, sem incomodar quem clica com o mouse. Nunca remova o
+         foco sem colocar outro no lugar (WCAG 2.4.7). */
+      :focus-visible { outline: 3px solid var(--cor-foco); outline-offset: 3px; border-radius: 4px; }
+      /* Elementos que recebem foco só via script (ex.: <main> pelo skip
+         link) não precisam de contorno: não são interativos. */
+      [tabindex="-1"]:focus { outline: none; }
+      ::selection { background: var(--cor-primaria); color: var(--cor-sobre-primaria); }
+    }
+
+    /* ───────────── 2.4 LAYOUT (primitivas reutilizáveis) ─────────────
+       POR QUÊ: em vez de criar CSS novo para cada seção, combinamos poucas
+       "peças de LEGO" de layout. Ideia do livro Every Layout
+       (https://every-layout.dev/). */
+    @layer layout {
+      /* .container: centraliza e limita a largura do conteúdo. */
+      .container { width: min(100% - 2 * var(--esp-5), var(--largura-max)); margin-inline: auto; }
+      /* .stack: empilha filhos com espaço vertical uniforme ("owl selector"). */
+      .stack > * + * { margin-block-start: var(--stack-espaco, var(--esp-4)); }
+      .stack--sm { --stack-espaco: var(--esp-2); }
+      .stack--lg { --stack-espaco: var(--esp-5); }
+      /* .cluster: itens lado a lado que quebram linha (botões, tags). */
+      .cluster { display: flex; flex-wrap: wrap; gap: var(--cluster-espaco, var(--esp-3)); align-items: center; }
+      /* .grid-auto: grade responsiva SEM media query. Cria quantas colunas
+         couberem com no mínimo 16rem cada. Ref: https://www.w3schools.com/css/css_grid.asp */
+      .grid-auto { display: grid; gap: var(--esp-5); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+      /* .section: espaçamento padrão de todo BLOCO de conteúdo. */
+      .section { padding-block: var(--esp-secao); }
+      .section--alt { background: var(--cor-superficie); }
+      .section__header { max-width: var(--largura-texto); margin-inline: auto; margin-block-end: var(--esp-7); text-align: center; }
+    }
+
+    /* ───────────── 2.5 COMPONENTES (padrão BEM) ─────────────
+       BEM = Bloco__Elemento--Modificador. Ex.: .card (bloco),
+       .card__title (elemento), .btn--secondary (modificador).
+       POR QUÊ: o nome da classe diz onde ela pertence; não há conflito
+       entre componentes. Ref: https://getbem.com/ */
+    @layer components {
+
+      /* Skip link: 1º item focável da página. Fica escondido até receber
+         foco pelo Tab, e leva direto ao conteúdo (WCAG 2.4.1). */
+      .skip-link {
+        position: absolute; left: var(--esp-4); top: var(--esp-4); z-index: 100;
+        padding: var(--esp-2) var(--esp-4); border-radius: var(--raio);
+        background: var(--cor-primaria); color: var(--cor-sobre-primaria);
+        font-weight: 700; text-decoration: none;
+        transform: translateY(-200%); transition: transform var(--duracao) var(--curva);
+      }
+      .skip-link:focus { transform: translateY(0); color: var(--cor-sobre-primaria); }
+
+      /* Botões: área de toque mínima de 44×44px (WCAG 2.5.5 / Apple HIG). */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2);
+        min-height: 2.75rem; padding: var(--esp-3) var(--esp-5);
+        border: 2px solid transparent; border-radius: var(--raio-pill);
+        background: var(--cor-primaria); color: var(--cor-sobre-primaria);
+        font-weight: 700; text-decoration: none; cursor: pointer;
+        transition: background-color var(--duracao) var(--curva), transform var(--duracao) var(--curva), box-shadow var(--duracao) var(--curva);
+      }
+      .btn:hover { background: var(--cor-primaria-hover); color: var(--cor-sobre-primaria); transform: translateY(-1px); box-shadow: var(--sombra); }
+      .btn:active { transform: translateY(0); }
+      /* Secundário: menos peso visual. Hierarquia: UMA ação principal por
+         tela (Lei de Hick: menos escolhas = decisão mais rápida). */
+      .btn--secondary { background: transparent; color: var(--cor-primaria); border-color: currentColor; }
+      .btn--secondary:hover { background: var(--cor-destaque); color: var(--cor-primaria); }
+      .btn--ghost { background: transparent; color: var(--cor-texto); padding-inline: var(--esp-3); }
+      .btn--ghost:hover { background: var(--cor-superficie); color: var(--cor-texto); box-shadow: none; }
+      .btn svg { width: 1.25em; height: 1.25em; flex-shrink: 0; }
+
+      /* ── Header ── position: sticky = acompanha a rolagem sem sair do
+         fluxo do documento (diferente de fixed). */
+      .site-header {
+        position: sticky; top: 0; z-index: 50;
+        background: color-mix(in srgb, var(--cor-fundo) 85%, transparent);
+        backdrop-filter: saturate(180%) blur(12px);
+        border-bottom: 1px solid var(--cor-borda);
+      }
+      .site-header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); min-height: var(--altura-header); }
+      .brand { display: inline-flex; align-items: center; gap: var(--esp-2); font-weight: 800; font-size: var(--texto-lg); color: var(--cor-texto); text-decoration: none; }
+      .brand:hover { color: var(--cor-texto); }
+      .brand svg { width: 2rem; height: 2rem; }
+      .brand__mark { fill: var(--cor-primaria); }
+      .site-header__actions { display: flex; align-items: center; gap: var(--esp-1); }
+
+      .nav__list { display: flex; gap: var(--esp-1); list-style: none; padding: 0; }
+      .nav__link { display: block; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio); color: var(--cor-texto-suave); font-weight: 600; text-decoration: none; }
+      .nav__link:hover { color: var(--cor-texto); background: var(--cor-superficie); }
+      /* aria-current indica o link ativo: o MESMO atributo serve ao
+         leitor de tela e ao estilo. Uma fonte de verdade. */
+      .nav__link[aria-current] { color: var(--cor-primaria); }
+
+      .menu-toggle { display: none; }
+      /* Ícones do botão de tema: mostra a lua no claro e o sol no escuro. */
+      .theme-toggle .icon-sun { display: none; }
+      :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+      :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+        :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+      }
+
+      /* MOBILE FIRST invertido só aqui: abaixo de 48rem (768px) o menu vira
+         "gaveta". Só escondemos o menu se houver JS (.js), senão o
+         visitante sem JS ficaria sem navegação: progressive enhancement. */
+      @media (max-width: 47.99rem) {
+        .js .menu-toggle { display: inline-flex; }
+        .js .nav {
+          position: absolute; inset: var(--altura-header) 0 auto 0;
+          background: var(--cor-fundo); border-bottom: 1px solid var(--cor-borda); box-shadow: var(--sombra-alta);
+          padding: var(--esp-4) var(--esp-5) var(--esp-5);
+        }
+        .js .nav:not(.is-open) { display: none; }
+        .nav__list { flex-direction: column; }
+        .nav__link { padding: var(--esp-3); font-size: var(--texto-lg); }
+        html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: var(--esp-2); }
+      }
+
+      /* ── Hero ── a primeira dobra: responde "o que é?" e "o que faço
+         agora?" em poucos segundos. */
+      .hero { padding-block: var(--esp-secao); background: radial-gradient(60rem 30rem at 80% -10%, var(--cor-destaque), transparent 70%); }
+      .hero__inner { display: grid; gap: var(--esp-7); align-items: center; }
+      @media (min-width: 56rem) { .hero__inner { grid-template-columns: 1.1fr 0.9fr; } }
+      .hero__eyebrow { display: inline-block; padding: var(--esp-1) var(--esp-3); border-radius: var(--raio-pill); background: var(--cor-destaque); color: var(--cor-primaria); font-size: var(--texto-sm); font-weight: 700; }
+      .hero__lead { font-size: var(--texto-lg); color: var(--cor-texto-suave); max-width: 55ch; }
+      .hero__art { width: 100%; max-width: 28rem; margin-inline: auto; filter: drop-shadow(0 24px 48px rgb(67 56 202 / 0.25)); }
+      .hero__note { font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+
+      /* ── Card ── */
+      .card {
+        display: flex; flex-direction: column; gap: var(--esp-3);
+        padding: var(--esp-5); border: 1px solid var(--cor-borda); border-radius: var(--raio);
+        background: var(--cor-fundo); box-shadow: var(--sombra);
+        transition: transform var(--duracao) var(--curva), box-shadow var(--duracao) var(--curva);
+      }
+      .card:hover { transform: translateY(-3px); box-shadow: var(--sombra-alta); }
+      .card__icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--raio); background: var(--cor-destaque); color: var(--cor-primaria); }
+      .card__icon svg { width: 1.5rem; height: 1.5rem; }
+      .card__text { color: var(--cor-texto-suave); }
+
+      /* ── Steps (lista ordenada com contador CSS) ── */
+      .steps { counter-reset: passo; list-style: none; padding: 0; display: grid; gap: var(--esp-5); grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+      .steps__item { counter-increment: passo; position: relative; padding-top: var(--esp-7); }
+      .steps__item::before {
+        content: counter(passo); position: absolute; top: 0; left: 0;
+        display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+        background: var(--cor-primaria); color: var(--cor-sobre-primaria); font-weight: 800;
+      }
+      .steps__item p { color: var(--cor-texto-suave); }
+
+      /* ── Depoimento ── prova social reduz a incerteza de quem visita. */
+      .quote { max-width: 48rem; margin-inline: auto; text-align: center; }
+      .quote blockquote p { font-size: var(--texto-xl); font-weight: 600; line-height: 1.4; }
+      .quote figcaption { display: inline-flex; align-items: center; gap: var(--esp-3); margin-top: var(--esp-5); color: var(--cor-texto-suave); text-align: start; }
+      .quote figcaption strong { display: block; color: var(--cor-texto); }
+      .quote__avatar { width: 3rem; height: 3rem; border-radius: 50%; }
+
+      /* ── FAQ com <details>: acordeão nativo, acessível e SEM JavaScript. */
+      .faq { max-width: var(--largura-texto); margin-inline: auto; display: grid; gap: var(--esp-3); }
+      .faq__item { border: 1px solid var(--cor-borda); border-radius: var(--raio); background: var(--cor-fundo); }
+      .faq__item summary {
+        display: flex; justify-content: space-between; align-items: center; gap: var(--esp-4);
+        padding: var(--esp-4) var(--esp-5); font-weight: 700; cursor: pointer; list-style: none;
+      }
+      .faq__item summary::-webkit-details-marker { display: none; }
+      .faq__item summary::after { content: "+"; font-size: 1.5em; line-height: 1; color: var(--cor-primaria); transition: transform var(--duracao) var(--curva); }
+      .faq__item[open] summary::after { transform: rotate(45deg); }
+      .faq__body { padding: 0 var(--esp-5) var(--esp-5); color: var(--cor-texto-suave); }
+
+      /* ── Formulário ── */
+      .form { max-width: 36rem; margin-inline: auto; display: grid; gap: var(--esp-5); }
+      .field { display: grid; gap: var(--esp-2); }
+      .field__label { font-weight: 700; }
+      .field__hint { font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+      .field__input {
+        width: 100%; min-height: 2.75rem; padding: var(--esp-3) var(--esp-4);
+        border: 2px solid var(--cor-borda); border-radius: var(--raio); background: var(--cor-fundo);
+        transition: border-color var(--duracao) var(--curva);
+      }
+      .field__input:hover { border-color: var(--cor-texto-suave); }
+      .field__input:focus-visible { border-color: var(--cor-foco); outline-offset: 1px; }
+      textarea.field__input { min-height: 8rem; resize: vertical; }
+      /* Erro sinalizado por COR + ÍCONE + TEXTO: nunca só pela cor
+         (daltônicos não distinguem vermelho/verde; WCAG 1.4.1). */
+      .field__input[aria-invalid="true"] { border-color: var(--cor-erro); }
+      .field__error { font-size: var(--texto-sm); font-weight: 600; color: var(--cor-erro); }
+      .field__error:not(:empty)::before { content: "⚠ "; }
+      .form__status { padding: var(--esp-4); border-radius: var(--raio); font-weight: 600; }
+      .form__status:empty { display: none; }
+      .form__status--ok { background: color-mix(in srgb, var(--cor-sucesso) 12%, transparent); color: var(--cor-sucesso); }
+      .required { color: var(--cor-erro); }
+
+      /* ── CTA final ── repete a ação principal no fim da página: quem leu
+         tudo já está convencido; não o faça rolar de volta ao topo. */
+      .cta { border-radius: calc(var(--raio) * 2); padding: var(--esp-7) var(--esp-5); text-align: center; background: var(--cor-primaria); color: var(--cor-sobre-primaria); }
+      .cta p { max-width: 50ch; margin-inline: auto; opacity: 0.9; }
+      .cta .btn { background: var(--cor-sobre-primaria); color: var(--cor-primaria); }
+      .cta .btn:hover { background: var(--cor-fundo); color: var(--cor-primaria-hover); }
+
+      /* ── Footer ── */
+      .site-footer { padding-block: var(--esp-7); border-top: 1px solid var(--cor-borda); color: var(--cor-texto-suave); font-size: var(--texto-sm); }
+      .site-footer__inner { display: flex; flex-wrap: wrap; gap: var(--esp-4); justify-content: space-between; align-items: center; }
+      .site-footer a { color: inherit; }
+      .site-footer a:hover { color: var(--cor-primaria); }
+    }
+
+    /* ───────────── 2.6 UTILITÁRIOS (fazem uma coisa só) ───────────── */
+    @layer utilities {
+      /* Esconde visualmente, mas MANTÉM para leitores de tela. Diferente de
+         display:none, que esconde de todo mundo. */
+      .visually-hidden {
+        position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+      .text-center { text-align: center; }
+      .text-muted { color: var(--cor-texto-suave); }
+      .mx-auto { margin-inline: auto; }
+      .list-reset { list-style: none; padding: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ════════════════════════ 3. BODY: BLOCOS ════════════════════════
+       Ordem dos landmarks (regiões): header → nav → main → footer.
+       Leitores de tela listam essas regiões e deixam pular entre elas.
+       Ref: https://www.w3schools.com/html/html5_semantic_elements.asp -->
+
+  <!-- ┌─ BLOCO: skip-link ───────────────────────────────────────────┐
+       Primeiro elemento da página. Aperte Tab ao abrir para ver. -->
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <!-- └─ /BLOCO: skip-link ──────────────────────────────────────────┘ -->
+
+
+  <!-- ┌─ BLOCO: site-header ─────────────────────────────────────────┐ -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <!-- Logo leva à home: convenção que o usuário já espera (Lei de Jakob). -->
+      <a class="brand" href="#topo" aria-label="MonoBlock, voltar ao início">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect class="brand__mark" width="32" height="32" rx="8"/>
+          <path d="M9 22V10l7 7 7-7v12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>MonoBlock</span>
+      </a>
+
+      <!-- aria-label diferencia esta <nav> de outras (ex.: rodapé). -->
+      <nav class="nav" id="menu-principal" aria-label="Principal" data-js="nav">
+        <ul class="nav__list">
+          <li><a class="nav__link" href="#recursos">Recursos</a></li>
+          <li><a class="nav__link" href="#como-usar">Como usar</a></li>
+          <li><a class="nav__link" href="#faq">Dúvidas</a></li>
+          <li><a class="nav__link" href="#contato">Contato</a></li>
+        </ul>
+      </nav>
+
+      <div class="site-header__actions">
+        <!-- <button> e não <div onclick>: já é focável, funciona com Enter e
+             Espaço e é anunciado como "botão". Ref: https://www.w3schools.com/tags/tag_button.asp -->
+        <button class="btn btn--ghost theme-toggle" type="button" data-js="theme-toggle" aria-label="Alternar tema claro ou escuro">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <!-- aria-expanded avisa ao leitor de tela se o menu está aberto;
+             aria-controls liga o botão ao menu pelo id. -->
+        <button class="btn btn--ghost menu-toggle" type="button" data-js="menu-toggle" aria-expanded="false" aria-controls="menu-principal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
+  </header>
+  <!-- └─ /BLOCO: site-header ────────────────────────────────────────┘ -->
 
 
+  <!-- <main> aparece UMA vez por página e envolve o conteúdo único dela.
+       tabindex="-1" permite que o skip-link mova o foco até aqui. -->
+  <main id="conteudo" tabindex="-1">
 
-  </body>
+    <!-- ┌─ BLOCO: hero ───────────────────────────────────────────────┐
+         aria-labelledby dá nome à seção usando o próprio título. -->
+    <section class="hero" id="topo" aria-labelledby="hero-titulo">
+      <div class="container hero__inner">
+        <div class="stack stack--lg">
+          <p class="hero__eyebrow">Open source · HTML, CSS e JS puros</p>
+          <!-- UM <h1> por página: é o assunto principal (SEO e acessibilidade). -->
+          <h1 id="hero-titulo">Um arquivo. Zero dependências. Tudo explicado.</h1>
+          <p class="hero__lead">
+            O MonoBlock é um template de página única feito para aprender e
+            reaproveitar: semântico, acessível, responsivo, com tema escuro e
+            cada decisão comentada no código.
+          </p>
+          <div class="cluster">
+            <!-- Texto do botão = verbo + resultado. "Começar agora" é melhor
+                 que "Clique aqui" (diz o que acontece). -->
+            <a class="btn" href="#como-usar">
+              Começar agora
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn--secondary" href="#recursos">Ver recursos</a>
+          </div>
+          <p class="hero__note">Funciona até abrindo o arquivo direto no navegador.</p>
+        </div>
+
+        <!-- Ilustração decorativa: aria-hidden="true" porque não carrega
+             informação. Se uma imagem INFORMA algo, use <img alt="...">
+             descrevendo o conteúdo. Ref: https://www.w3schools.com/tags/att_img_alt.asp -->
+        <svg class="hero__art" viewBox="0 0 400 320" aria-hidden="true" focusable="false">
+          <rect x="20" y="20" width="360" height="280" rx="24" fill="var(--cor-fundo)" stroke="var(--cor-borda)" stroke-width="2"/>
+          <rect x="20" y="20" width="360" height="44" rx="24" fill="var(--cor-superficie)"/>
+          <circle cx="52" cy="42" r="7" fill="#f87171"/><circle cx="76" cy="42" r="7" fill="#fbbf24"/><circle cx="100" cy="42" r="7" fill="#34d399"/>
+          <rect x="52" y="92" width="180" height="20" rx="10" fill="var(--cor-primaria)"/>
+          <rect x="52" y="124" width="280" height="12" rx="6" fill="var(--cor-borda)"/>
+          <rect x="52" y="146" width="230" height="12" rx="6" fill="var(--cor-borda)"/>
+          <rect x="52" y="182" width="90" height="32" rx="16" fill="var(--cor-primaria)"/>
+          <rect x="152" y="182" width="90" height="32" rx="16" fill="none" stroke="var(--cor-primaria)" stroke-width="2"/>
+          <rect x="52" y="234" width="88" height="44" rx="10" fill="var(--cor-destaque)"/>
+          <rect x="156" y="234" width="88" height="44" rx="10" fill="var(--cor-destaque)"/>
+          <rect x="260" y="234" width="88" height="44" rx="10" fill="var(--cor-destaque)"/>
+        </svg>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: hero ──────────────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: features (grade de cards) ──────────────────────────┐ -->
+    <section class="section section--alt" id="recursos" aria-labelledby="recursos-titulo">
+      <div class="container">
+        <header class="section__header stack">
+          <h2 id="recursos-titulo">Feito para aprender fazendo</h2>
+          <p class="text-muted">Seis decisões de projeto que você pode estudar e copiar.</p>
+        </header>
+
+        <!-- Lista (<ul>) porque são ITENS do mesmo tipo: o leitor de tela
+             anuncia "lista, 6 itens", dando noção do tamanho. -->
+        <!-- role="list": o Safari remove a semântica de lista quando tiramos
+             os marcadores via CSS; o role devolve. -->
+        <ul class="grid-auto list-reset" role="list">
+          <li>
+            <!-- <article>: conteúdo que faz sentido sozinho, fora da página. -->
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></span>
+              <h3>HTML semântico</h3>
+              <p class="card__text">Cada tag diz o que o conteúdo é: <code>header</code>, <code>nav</code>, <code>main</code>, <code>article</code>, <code>footer</code>.</p>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>
+              <h3>Acessível por padrão</h3>
+              <p class="card__text">Skip link, foco visível, contraste AA, ARIA só onde precisa e respeito a "menos movimento".</p>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="14" height="12" rx="2"/><rect x="16" y="8" width="6" height="12" rx="1"/></svg></span>
+              <h3>Responsivo e fluido</h3>
+              <p class="card__text">Tipografia com <code>clamp()</code> e grades com <code>auto-fit</code>: quase nenhuma media query.</p>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></span>
+              <h3>Tema claro e escuro</h3>
+              <p class="card__text">Segue o sistema operacional e lembra a escolha do visitante, sem "piscar".</p>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+              <h3>Tokens de design</h3>
+              <p class="card__text">Cores, espaços e fontes em variáveis CSS. Mude a marca inteira editando um só lugar.</p>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <span class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
+              <h3>Blocos copiáveis</h3>
+              <p class="card__text">Cada seção é um bloco marcado no código. Copie, cole, troque o texto. Pronto.</p>
+            </article>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: features ──────────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: steps (passo a passo) ──────────────────────────────┐ -->
+    <section class="section" id="como-usar" aria-labelledby="como-usar-titulo">
+      <div class="container">
+        <header class="section__header stack">
+          <h2 id="como-usar-titulo">Como usar em 4 passos</h2>
+          <p class="text-muted">Dividir uma tarefa em etapas curtas reduz a carga mental (Lei de Miller).</p>
+        </header>
+        <!-- <ol> porque a ORDEM importa. Os números vêm de um contador CSS. -->
+        <ol class="steps">
+          <li class="steps__item stack stack--sm">
+            <h3>Copie o arquivo</h3>
+            <p>Baixe o <code>index.html</code>. É tudo o que você precisa.</p>
+          </li>
+          <li class="steps__item stack stack--sm">
+            <h3>Troque os tokens</h3>
+            <p>Edite as variáveis em <code>@layer tokens</code> com as cores da sua marca.</p>
+          </li>
+          <li class="steps__item stack stack--sm">
+            <h3>Monte os blocos</h3>
+            <p>Apague, duplique ou reordene os blocos marcados com <code>BLOCO:</code>.</p>
+          </li>
+          <li class="steps__item stack stack--sm">
+            <h3>Valide e publique</h3>
+            <p>Rode o validador do W3C e o Lighthouse. Depois, publique em qualquer hospedagem estática.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: steps ─────────────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: testimonial (depoimento) ───────────────────────────┐
+         <figure> + <blockquote> + <figcaption>: a forma semântica de
+         citar alguém e dar o crédito. Ref: https://www.w3schools.com/tags/tag_figcaption.asp -->
+    <section class="section section--alt" aria-label="Depoimento">
+      <div class="container">
+        <figure class="quote">
+          <blockquote>
+            <p>“Entendi em uma tarde o que eu não tinha entendido em um mês de tutoriais soltos. Os comentários do código explicam o porquê, não só o como.”</p>
+          </blockquote>
+          <figcaption>
+            <svg class="quote__avatar" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="24" fill="var(--cor-destaque)"/><circle cx="24" cy="19" r="8" fill="var(--cor-primaria)"/><path d="M8 42a16 16 0 0 1 32 0" fill="var(--cor-primaria)"/></svg>
+            <span><strong>Pessoa Desenvolvedora</strong> Exemplo de depoimento, troque pelo real</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: testimonial ───────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: faq (acordeão nativo) ──────────────────────────────┐ -->
+    <section class="section" id="faq" aria-labelledby="faq-titulo">
+      <div class="container">
+        <header class="section__header">
+          <h2 id="faq-titulo">Perguntas frequentes</h2>
+        </header>
+        <!-- <details>/<summary>: abre e fecha sem JS, funciona com teclado
+             e leitor de tela. Ref: https://www.w3schools.com/tags/tag_details.asp
+             O atributo name="faq" faz um fechar quando outro abre (navegadores
+             novos; os antigos só ignoram). -->
+        <div class="faq">
+          <details class="faq__item" name="faq">
+            <summary>Por que tudo em um arquivo só?</summary>
+            <div class="faq__body"><p>Para aprender sem distração: você vê HTML, CSS e JS juntos e entende como se conectam. Para projetos pequenos (landing pages, protótipos, portfólios) também é mais simples de publicar. Quando crescer, separe em <code>styles.css</code> e <code>script.js</code>: as camadas já estão organizadas para isso.</p></div>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Preciso saber JavaScript?</summary>
+            <div class="faq__body"><p>Não. A página funciona sem JS: o menu aparece aberto, o FAQ abre e o formulário usa a validação do navegador. O JS só melhora a experiência (progressive enhancement).</p></div>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Posso usar em projetos comerciais?</summary>
+            <div class="faq__body"><p>Sim. A licença MIT permite uso comercial, modificação e distribuição. Só mantenha o aviso de licença.</p></div>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Como uma IA deve editar este template?</summary>
+            <div class="faq__body"><p>Siga as regras do <code>AGENTS.md</code>: usar tokens, manter os marcadores de bloco, seguir BEM e não adicionar dependências. O README traz um prompt pronto.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: faq ───────────────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: contact (formulário acessível) ─────────────────────┐ -->
+    <section class="section section--alt" id="contato" aria-labelledby="contato-titulo">
+      <div class="container">
+        <header class="section__header stack">
+          <h2 id="contato-titulo">Fale com a gente</h2>
+          <p class="text-muted">Peça só o que for usar: cada campo a mais diminui quem termina o formulário.</p>
+        </header>
+
+        <!-- action: troque "#" pelo endereço que recebe os dados (seu
+             back-end ou um serviço de formulários). method="post" não expõe
+             os dados na URL. Ref: https://www.w3schools.com/html/html_forms.asp -->
+        <form class="form" action="#" method="post" data-js="contact-form">
+          <p class="field__hint">Campos com <span class="required" aria-hidden="true">*</span> são obrigatórios.</p>
+
+          <div class="field">
+            <!-- <label for> ligado ao id do campo: clicar no texto foca o
+                 campo, e o leitor de tela lê o rótulo. NUNCA use só
+                 placeholder como rótulo: ele some ao digitar.
+                 Ref: https://www.w3schools.com/tags/tag_label.asp -->
+            <label class="field__label" for="nome">Nome <span class="required" aria-hidden="true">*</span></label>
+            <!-- autocomplete preenche sozinho (menos digitação no celular). -->
+            <input class="field__input" id="nome" name="nome" type="text" autocomplete="name" required aria-describedby="nome-erro">
+            <p class="field__error" id="nome-erro" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="email">E-mail <span class="required" aria-hidden="true">*</span></label>
+            <!-- type="email": teclado com @ no celular + validação nativa. -->
+            <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="email-dica email-erro">
+            <p class="field__hint" id="email-dica">Usamos só para responder você.</p>
+            <p class="field__error" id="email-erro" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="mensagem">Mensagem <span class="required" aria-hidden="true">*</span></label>
+            <textarea class="field__input" id="mensagem" name="mensagem" required minlength="10" aria-describedby="mensagem-erro"></textarea>
+            <p class="field__error" id="mensagem-erro" aria-live="polite"></p>
+          </div>
+
+          <div>
+            <button class="btn" type="submit">Enviar mensagem</button>
+          </div>
+          <!-- role="status": o leitor de tela anuncia a mensagem de sucesso
+               sem tirar o foco do usuário. -->
+          <p class="form__status" role="status" data-js="form-status"></p>
+        </form>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: contact ───────────────────────────────────────────┘ -->
+
+
+    <!-- ┌─ BLOCO: cta (chamada final) ────────────────────────────────┐ -->
+    <section class="section" aria-labelledby="cta-titulo">
+      <div class="container">
+        <div class="cta stack stack--lg">
+          <h2 id="cta-titulo">Pronto para criar a sua página?</h2>
+          <p>Copie o arquivo, troque os textos e as cores, e publique hoje.</p>
+          <div><a class="btn" href="#topo">Voltar ao início</a></div>
+        </div>
+      </div>
+    </section>
+    <!-- └─ /BLOCO: cta ───────────────────────────────────────────────┘ -->
+
+  </main>
+
+
+  <!-- ┌─ BLOCO: site-footer ─────────────────────────────────────────┐ -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <!-- <time> deixa a data legível por máquinas (buscadores, agendas). -->
+      <p>© <time data-js="ano">2026</time> MonoBlock. Licença MIT.</p>
+      <nav aria-label="Rodapé">
+        <ul class="cluster list-reset" role="list">
+          <li><a href="#recursos">Recursos</a></li>
+          <li><a href="#faq">Dúvidas</a></li>
+          <li><a href="#topo">Voltar ao topo ↑</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+  <!-- └─ /BLOCO: site-footer ────────────────────────────────────────┘ -->
+
+
+  <!-- ════════════════════════ 4. JAVASCRIPT ════════════════════════
+       POR QUÊ no fim do <body>? Quando ele roda, o HTML acima já existe.
+       POR QUÊ data-js="..." e não classes? Classes são do CSS. Se alguém
+       renomear uma classe para mudar o visual, o JS não quebra. Separação
+       de responsabilidades.
+       Padrão: um objeto por comportamento, com init(). Se o elemento não
+       existir na página, o módulo simplesmente não faz nada. Assim você
+       pode apagar qualquer bloco HTML sem erro no console. -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Atalho: procura um elemento pelo atributo data-js.
+      var $ = function (nome, raiz) { return (raiz || document).querySelector('[data-js="' + nome + '"]'); };
+
+      /* ── Tema claro/escuro ─────────────────────────────────────────── */
+      var Tema = {
+        init: function () {
+          var botao = $('theme-toggle');
+          if (!botao) return;
+          botao.addEventListener('click', function () {
+            var raiz = document.documentElement;
+            var sistemaEscuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var atual = raiz.dataset.theme || (sistemaEscuro ? 'dark' : 'light');
+            var novo = atual === 'dark' ? 'light' : 'dark';
+            raiz.dataset.theme = novo;
+            try { localStorage.setItem('tema', novo); } catch (e) {}
+          });
+        }
+      };
+
+      /* ── Menu mobile ───────────────────────────────────────────────── */
+      var Menu = {
+        init: function () {
+          var botao = $('menu-toggle');
+          var nav = $('nav');
+          if (!botao || !nav) return;
+
+          var definir = function (aberto) {
+            botao.setAttribute('aria-expanded', String(aberto));
+            nav.classList.toggle('is-open', aberto);
+          };
+
+          botao.addEventListener('click', function () {
+            definir(botao.getAttribute('aria-expanded') !== 'true');
+          });
+          // UX: fechar ao escolher um link (o usuário já decidiu para onde ir).
+          nav.addEventListener('click', function (e) {
+            if (e.target.closest('a')) definir(false);
+          });
+          // Acessibilidade: Esc fecha e devolve o foco ao botão.
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && botao.getAttribute('aria-expanded') === 'true') {
+              definir(false);
+              botao.focus();
+            }
+          });
+        }
+      };
+
+      /* ── Link ativo na navegação (scrollspy) ───────────────────────── */
+      var LinkAtivo = {
+        init: function () {
+          if (!('IntersectionObserver' in window)) return; // navegador antigo: sem problema
+          var links = document.querySelectorAll('.nav__link[href^="#"]');
+          var mapa = {};
+          links.forEach(function (link) {
+            var secao = document.querySelector(link.getAttribute('href'));
+            if (secao) mapa[secao.id] = link;
+          });
+          var observador = new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (entrada) {
+              if (!entrada.isIntersecting) return;
+              links.forEach(function (l) { l.removeAttribute('aria-current'); });
+              var link = mapa[entrada.target.id];
+              if (link) link.setAttribute('aria-current', 'location');
+            });
+          }, { rootMargin: '-45% 0px -50% 0px' }); // "ativa" no meio da tela
+          Object.keys(mapa).forEach(function (id) { observador.observe(document.getElementById(id)); });
+        }
+      };
+
+      /* ── Formulário: validação com mensagens claras ────────────────── */
+      var Formulario = {
+        mensagens: {
+          valueMissing: 'Este campo é obrigatório.',
+          typeMismatch: 'Digite um e-mail válido, como nome@exemplo.com.',
+          tooShort: 'Escreva pelo menos 10 caracteres.'
+        },
+        // Usa a validação NATIVA do navegador (Constraint Validation API)
+        // e só troca o texto por algo mais humano.
+        validarCampo: function (campo) {
+          var erro = document.getElementById(campo.id + '-erro');
+          var texto = '';
+          if (!campo.validity.valid) {
+            for (var tipo in this.mensagens) {
+              if (campo.validity[tipo]) { texto = this.mensagens[tipo]; break; }
+            }
+            texto = texto || campo.validationMessage;
+          }
+          campo.setAttribute('aria-invalid', String(!!texto));
+          if (erro) erro.textContent = texto;
+          return !texto;
+        },
+        init: function () {
+          var form = $('contact-form');
+          if (!form) return;
+          var status = $('form-status', form);
+          var self = this;
+          // Com JS ativo, assumimos as mensagens (sem JS, vale a nativa).
+          form.setAttribute('novalidate', '');
+
+          // UX: validar ao SAIR do campo (blur), não a cada tecla.
+          // Erro aparecendo enquanto a pessoa ainda digita é frustrante.
+          form.addEventListener('blur', function (e) {
+            if (e.target.matches('.field__input')) self.validarCampo(e.target);
+          }, true);
+          // ...mas, depois de errar, revalida enquanto ela corrige.
+          form.addEventListener('input', function (e) {
+            if (e.target.getAttribute('aria-invalid') === 'true') self.validarCampo(e.target);
+          });
+
+          form.addEventListener('submit', function (e) {
+            e.preventDefault(); // remova para enviar de verdade ao "action"
+            var campos = form.querySelectorAll('.field__input');
+            var primeiroInvalido = null;
+            campos.forEach(function (campo) {
+              if (!self.validarCampo(campo) && !primeiroInvalido) primeiroInvalido = campo;
+            });
+            if (primeiroInvalido) {
+              primeiroInvalido.focus(); // leva o usuário direto ao problema
+              status.textContent = '';
+              return;
+            }
+            // Aqui você enviaria com fetch(form.action, { method: 'POST', body: new FormData(form) })
+            status.className = 'form__status form__status--ok';
+            status.textContent = '✓ Mensagem enviada! Responderemos em até 2 dias úteis.';
+            form.reset();
+          });
+        }
+      };
+
+      /* ── Ano atual no rodapé ───────────────────────────────────────── */
+      var Ano = {
+        init: function () {
+          var el = $('ano');
+          if (!el) return;
+          var ano = String(new Date().getFullYear());
+          el.textContent = ano;
+          el.setAttribute('datetime', ano);
+        }
+      };
+
+      // Liga todos os módulos. Para criar um novo: escreva o objeto com
+      // init() acima e adicione-o nesta lista.
+      [Tema, Menu, LinkAtivo, Formulario, Ano].forEach(function (modulo) { modulo.init(); });
+    })();
+  </script>
+</body>
 
 </html>
